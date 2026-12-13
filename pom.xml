@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.fiap</groupId>
+    <groupId>com.carsystem</groupId>
     <artifactId>carsystem</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>CarSystem</name>
-    <description>Car management system - FIAP</description>
+    <description>Car management system</description>
     <packaging>jar</packaging>
 
     <properties>
