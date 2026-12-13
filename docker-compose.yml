@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: carsystem-postgres
+    environment:
+      POSTGRES_DB: carsystem
+      POSTGRES_USER: carsystem
+      POSTGRES_PASSWORD: carsystem
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carsystem -d carsystem"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: carsystem-app
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/carsystem
+      DB_USERNAME: carsystem
+      DB_PASSWORD: carsystem
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
