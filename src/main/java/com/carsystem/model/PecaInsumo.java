@@ -45,7 +45,6 @@ public class PecaInsumo {
     @Column(nullable = false)
     private boolean ativo = true;
 
-    // Controle de concorrência: o saldo pode ser alterado por requisições simultâneas
     @Version
     @Column(nullable = false)
     private Long versao;
