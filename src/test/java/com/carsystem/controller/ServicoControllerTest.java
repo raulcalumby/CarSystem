@@ -11,6 +11,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -60,22 +64,25 @@ class ServicoControllerTest {
     }
 
     @Test
-    void listarRepassaFiltros() throws Exception {
-        when(servicoService.listar(false, "óleo")).thenReturn(List.of(servico(1L)));
+    void listarRepassaFiltrosEPaginacao() throws Exception {
+        when(servicoService.listar(false, "óleo", PageRequest.of(1, 5, Sort.by("nome"))))
+                .thenReturn(new PageImpl<>(List.of(servico(1L))));
 
-        mockMvc.perform(get("/api/servicos").param("ativo", "false").param("nome", "óleo"))
+        mockMvc.perform(get("/api/servicos").param("ativo", "false").param("nome", "óleo")
+                        .param("page", "1").param("size", "5"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(1))
-                .andExpect(jsonPath("$[0].nome").value("Troca de óleo"));
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].nome").value("Troca de óleo"));
     }
 
     @Test
-    void listarUsaAtivoTruePorPadrao() throws Exception {
-        when(servicoService.listar(true, null)).thenReturn(List.of());
+    void listarUsaAtivoTrueEPrimeiraPaginaPorPadrao() throws Exception {
+        PageRequest primeiraPagina = PageRequest.of(0, 20, Sort.by("nome"));
+        when(servicoService.listar(true, "", primeiraPagina)).thenReturn(Page.empty());
 
         mockMvc.perform(get("/api/servicos")).andExpect(status().isOk());
 
-        verify(servicoService).listar(true, null);
+        verify(servicoService).listar(true, "", primeiraPagina);
     }
 
     @Test

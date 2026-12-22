@@ -8,10 +8,10 @@ import com.carsystem.model.PecaInsumo;
 import com.carsystem.model.TipoMovimentacao;
 import com.carsystem.repository.MovimentacaoEstoqueRepository;
 import com.carsystem.repository.PecaInsumoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 public class EstoqueService {
@@ -26,9 +26,9 @@ public class EstoqueService {
     }
 
     @Transactional(readOnly = true)
-    public List<MovimentacaoEstoque> listarMovimentacoes(Long pecaInsumoId) {
+    public Page<MovimentacaoEstoque> listarMovimentacoes(Long pecaInsumoId, Pageable paginacao) {
         buscarItem(pecaInsumoId);
-        return movimentacaoRepository.findByPecaInsumoIdOrderByCriadoEmDescIdDesc(pecaInsumoId);
+        return movimentacaoRepository.findByPecaInsumoId(pecaInsumoId, paginacao);
     }
 
     @Transactional

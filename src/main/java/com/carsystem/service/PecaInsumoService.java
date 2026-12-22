@@ -6,10 +6,10 @@ import com.carsystem.exception.RecursoNaoEncontradoException;
 import com.carsystem.model.PecaInsumo;
 import com.carsystem.model.TipoItem;
 import com.carsystem.repository.PecaInsumoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 public class PecaInsumoService {
@@ -21,11 +21,8 @@ public class PecaInsumoService {
     }
 
     @Transactional(readOnly = true)
-    public List<PecaInsumo> listar(boolean ativo, TipoItem tipo, boolean estoqueBaixo) {
-        return pecaInsumoRepository.findByAtivoOrderByNomeAsc(ativo).stream()
-                .filter(item -> tipo == null || item.getTipo() == tipo)
-                .filter(item -> !estoqueBaixo || item.isEstoqueBaixo())
-                .toList();
+    public Page<PecaInsumo> listar(boolean ativo, TipoItem tipo, boolean estoqueBaixo, Pageable paginacao) {
+        return pecaInsumoRepository.listar(ativo, tipo, estoqueBaixo, paginacao);
     }
 
     @Transactional(readOnly = true)

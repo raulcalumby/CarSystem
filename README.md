@@ -53,7 +53,9 @@ As demais funcionalidades previstas estão em [Status do MVP](#-status-do-mvp).
 | **Flyway** | Versionamento do schema |
 | **Maven** | Build e dependências |
 | **Docker e Docker Compose** | Ambiente completo |
-| **JUnit 5, Mockito e H2** | Testes automatizados |
+| **springdoc-openapi** | Swagger UI e documentação OpenAPI |
+| **JUnit 6, Mockito e H2** | Testes automatizados |
+| **JaCoCo** | Relatório de cobertura |
 
 ---
 
@@ -96,11 +98,12 @@ mvn spring-boot:run
 curl http://localhost:8080/api/servicos
 ```
 
-Em uma instalação nova, a resposta é uma lista vazia: `[]`. 🎉
+Em uma instalação nova, a resposta traz a lista vazia: `"content": []`. 🎉
 
 | Recurso | Endereço |
 |---|---|
 | API | `http://localhost:8080` |
+| Swagger UI | [`http://localhost:8080/swagger-ui.html`](http://localhost:8080/swagger-ui.html) |
 | PostgreSQL | `localhost:5433` (banco, usuário e senha: `carsystem`) |
 
 > [!WARNING]
@@ -162,11 +165,18 @@ Em uma instalação nova, a resposta é uma lista vazia: `[]`. 🎉
 | `POST` | `/api/pecas-insumos` | Cadastra um item com saldo zero |
 | `PUT` | `/api/pecas-insumos/{id}` | Atualiza um item |
 | `DELETE` | `/api/pecas-insumos/{id}` | Desativa um item |
-| `GET` | `/api/pecas-insumos/{id}/movimentacoes` | Mostra o histórico de estoque |
+| `GET` | `/api/pecas-insumos/{id}/movimentacoes` | Mostra o histórico de estoque, do mais recente ao mais antigo |
 | `POST` | `/api/pecas-insumos/{id}/movimentacoes` | Registra `ENTRADA` ou `SAIDA` |
 
 > [!NOTE]
 > O `DELETE` não apaga o registro, apenas o marca como inativo. Para listar os inativos, use `?ativo=false`.
+
+As listagens são paginadas. Os itens vêm em `content` e os totais em `page`:
+
+| Parâmetro | Padrão | Exemplo |
+|---|---|---|
+| `page` | `0` (primeira página) | `?page=1` |
+| `size` | `20` (máximo de `100`) | `?size=50` |
 
 ### Exemplos
 
@@ -224,20 +234,28 @@ Os erros tratados pela API seguem o formato `ProblemDetail`:
 
 ### Swagger e autenticação
 
-- **Swagger/OpenAPI:** ainda não implementado. Até lá, use as tabelas acima como referência.
-- **Autenticação JWT:** ainda não implementada. No momento, os endpoints são abertos e não exigem usuário nem token.
+Com a aplicação no ar, a documentação interativa permite consultar e testar todos os endpoints pelo navegador:
+
+| Recurso | Endereço |
+|---|---|
+| Swagger UI | [`http://localhost:8080/swagger-ui.html`](http://localhost:8080/swagger-ui.html) |
+| OpenAPI (JSON) | [`http://localhost:8080/v3/api-docs`](http://localhost:8080/v3/api-docs) |
+
+A **autenticação JWT** ainda não foi implementada. No momento, os endpoints são abertos e não exigem usuário nem token.
 
 ---
 
 ## 🧪 Testes
 
 ```bash
-mvn test
+mvn clean test
 ```
 
-Os testes usam o H2 em memória, portanto **não é preciso subir o Docker**. A suíte cobre as regras de serviços, peças e estoque, além dos respectivos endpoints.
+Os testes usam o H2 em memória, portanto **não é preciso subir o Docker**. A suíte cobre as regras de serviços, peças e estoque, os endpoints e a gravação de cada CRUD no banco.
 
-A meta da fase é ter no mínimo **80% de cobertura** nos domínios críticos. O relatório de cobertura ainda será configurado.
+O mesmo comando gera o relatório de cobertura do JaCoCo. Para vê-lo, abra no navegador o arquivo `target/site/jacoco/index.html`.
+
+A meta da fase é ter no mínimo **80% de cobertura** nos domínios críticos.
 
 ---
 
@@ -280,6 +298,7 @@ CarSystem/
 ├── src/
 │   ├── main/
 │   │   ├── java/com/carsystem/
+│   │   │   ├── config/        # Configuração do OpenAPI
 │   │   │   ├── controller/    # Endpoints REST
 │   │   │   ├── dto/           # Entrada e saída da API
 │   │   │   ├── exception/     # Exceções e tratamento de erros
@@ -313,10 +332,9 @@ CarSystem/
 **Qualidade, segurança e documentação**
 
 - [x] Dockerfile e Docker Compose
-- [x] Testes dos módulos implementados
+- [x] Testes dos módulos implementados, com relatório de cobertura
+- [x] Swagger/OpenAPI
 - [ ] Autenticação JWT nas APIs administrativas
-- [ ] Swagger/OpenAPI
-- [ ] Relatório de cobertura (mínimo de 80%)
 - [ ] Análise de vulnerabilidades
 - [ ] Documentação DDD e Event Storming
 

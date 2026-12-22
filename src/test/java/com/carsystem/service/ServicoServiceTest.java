@@ -12,7 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,24 +41,6 @@ class ServicoServiceTest {
         servico.setTempoEstimadoMinutos(20);
         servico.setAtivo(ativo);
         return servico;
-    }
-
-    @Test
-    void listarSemFiltroDeNomeRetornaTodosDaSituacao() {
-        when(servicoRepository.findByAtivoOrderByNomeAsc(true))
-                .thenReturn(List.of(servico(1L, "Alinhamento", true), servico(2L, "Troca de óleo", true)));
-
-        assertThat(servicoService.listar(true, null)).hasSize(2);
-    }
-
-    @Test
-    void listarFiltraPorNomeIgnorandoMaiusculas() {
-        when(servicoRepository.findByAtivoOrderByNomeAsc(true))
-                .thenReturn(List.of(servico(1L, "Alinhamento", true), servico(2L, "Troca de óleo", true)));
-
-        List<Servico> resultado = servicoService.listar(true, "  ÓLEO ");
-
-        assertThat(resultado).extracting(Servico::getNome).containsExactly("Troca de óleo");
     }
 
     @Test

@@ -13,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,32 +48,6 @@ class PecaInsumoServiceTest {
     }
 
     @Test
-    void listarFiltraPorTipo() {
-        when(pecaInsumoRepository.findByAtivoOrderByNomeAsc(true))
-                .thenReturn(List.of(item(1L, TipoItem.PECA, 10, 1, true), item(2L, TipoItem.INSUMO, 10, 1, true)));
-
-        assertThat(pecaInsumoService.listar(true, TipoItem.INSUMO, false))
-                .extracting(PecaInsumo::getId).containsExactly(2L);
-    }
-
-    @Test
-    void listarFiltraEstoqueBaixo() {
-        when(pecaInsumoRepository.findByAtivoOrderByNomeAsc(true))
-                .thenReturn(List.of(item(1L, TipoItem.PECA, 2, 5, true), item(2L, TipoItem.PECA, 10, 5, true)));
-
-        assertThat(pecaInsumoService.listar(true, null, true))
-                .extracting(PecaInsumo::getId).containsExactly(1L);
-    }
-
-    @Test
-    void listarSemFiltrosRetornaTodos() {
-        when(pecaInsumoRepository.findByAtivoOrderByNomeAsc(false))
-                .thenReturn(List.of(item(1L, TipoItem.PECA, 0, 0, false)));
-
-        assertThat(pecaInsumoService.listar(false, null, false)).hasSize(1);
-    }
-
-    @Test
     void buscarPorIdInexistenteLancaNaoEncontrado() {
         when(pecaInsumoRepository.findById(9L)).thenReturn(Optional.empty());
 
@@ -107,7 +80,7 @@ class PecaInsumoServiceTest {
 
     @Test
     void atualizarNaoAlteraSaldoNemAtivo() {
-        PecaInsumo existente = item(1L, TipoItem.INSUMO, 7, 1, true);
+        PecaInsumo existente = item(1L, TipoItem.INSUMO, 7, 1, false);
         when(pecaInsumoRepository.findById(1L)).thenReturn(Optional.of(existente));
         when(pecaInsumoRepository.existsByCodigoIgnoreCaseAndIdNot("FLT-001", 1L)).thenReturn(false);
         when(pecaInsumoRepository.save(existente)).thenReturn(existente);
@@ -117,7 +90,7 @@ class PecaInsumoServiceTest {
         assertThat(atualizado.getNome()).isEqualTo("Filtro de óleo");
         assertThat(atualizado.getTipo()).isEqualTo(TipoItem.PECA);
         assertThat(atualizado.getQuantidadeEstoque()).isEqualTo(7);
-        assertThat(atualizado.isAtivo()).isTrue();
+        assertThat(atualizado.isAtivo()).isFalse();
     }
 
     @Test

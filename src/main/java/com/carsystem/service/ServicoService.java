@@ -5,11 +5,10 @@ import com.carsystem.exception.ConflitoException;
 import com.carsystem.exception.RecursoNaoEncontradoException;
 import com.carsystem.model.Servico;
 import com.carsystem.repository.ServicoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Locale;
 
 @Service
 public class ServicoService {
@@ -21,15 +20,8 @@ public class ServicoService {
     }
 
     @Transactional(readOnly = true)
-    public List<Servico> listar(boolean ativo, String nome) {
-        List<Servico> servicos = servicoRepository.findByAtivoOrderByNomeAsc(ativo);
-        if (nome == null || nome.isBlank()) {
-            return servicos;
-        }
-        String filtro = nome.trim().toLowerCase(Locale.ROOT);
-        return servicos.stream()
-                .filter(servico -> servico.getNome().toLowerCase(Locale.ROOT).contains(filtro))
-                .toList();
+    public Page<Servico> listar(boolean ativo, String nome, Pageable paginacao) {
+        return servicoRepository.findByAtivoAndNomeContainingIgnoreCase(ativo, nome.trim(), paginacao);
     }
 
     @Transactional(readOnly = true)

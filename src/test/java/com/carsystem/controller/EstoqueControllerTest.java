@@ -12,6 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -44,18 +49,19 @@ class EstoqueControllerTest {
 
     @Test
     void listarRetornaHistorico() throws Exception {
-        when(estoqueService.listarMovimentacoes(1L))
-                .thenReturn(List.of(new MovimentacaoEstoque(1L, TipoMovimentacao.ENTRADA, 10, "Compra")));
+        when(estoqueService.listarMovimentacoes(1L, PageRequest.of(0, 20, Sort.by("criadoEm", "id").descending())))
+                .thenReturn(new PageImpl<>(List.of(new MovimentacaoEstoque(1L, TipoMovimentacao.ENTRADA, 10, "Compra"))));
 
         mockMvc.perform(get("/api/pecas-insumos/1/movimentacoes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].tipo").value("ENTRADA"))
-                .andExpect(jsonPath("$[0].quantidade").value(10));
+                .andExpect(jsonPath("$.content[0].tipo").value("ENTRADA"))
+                .andExpect(jsonPath("$.content[0].quantidade").value(10));
     }
 
     @Test
     void listarDeItemInexistenteRetorna404() throws Exception {
-        when(estoqueService.listarMovimentacoes(9L)).thenThrow(new RecursoNaoEncontradoException("não encontrado"));
+        when(estoqueService.listarMovimentacoes(eq(9L), any(Pageable.class)))
+                .thenThrow(new RecursoNaoEncontradoException("não encontrado"));
 
         mockMvc.perform(get("/api/pecas-insumos/9/movimentacoes")).andExpect(status().isNotFound());
     }
@@ -100,5 +106,16 @@ class EstoqueControllerTest {
                 .andExpect(jsonPath("$.erros.quantidade").exists());
 
         verifyNoInteractions(estoqueService);
+    }
+
+    @Test
+    void movimentarComAlteracaoSimultaneaRetorna409() throws Exception {
+        when(estoqueService.movimentar(eq(1L), any(MovimentacaoRequest.class)))
+                .thenThrow(new OptimisticLockingFailureException("versao desatualizada"));
+
+        mockMvc.perform(post("/api/pecas-insumos/1/movimentacoes").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"SAIDA\",\"quantidade\":3}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("O registro foi alterado por outra operação. Tente novamente"));
     }
 }

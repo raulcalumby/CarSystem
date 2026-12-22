@@ -12,6 +12,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -65,12 +69,13 @@ class PecaInsumoControllerTest {
 
     @Test
     void listarRepassaFiltros() throws Exception {
-        when(pecaInsumoService.listar(true, TipoItem.PECA, true)).thenReturn(List.of(item(1L)));
+        when(pecaInsumoService.listar(true, TipoItem.PECA, true, PageRequest.of(0, 20, Sort.by("nome", "id"))))
+                .thenReturn(new PageImpl<>(List.of(item(1L))));
 
         mockMvc.perform(get("/api/pecas-insumos").param("tipo", "PECA").param("estoqueBaixo", "true"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].codigo").value("FLT-001"))
-                .andExpect(jsonPath("$[0].estoqueBaixo").value(true));
+                .andExpect(jsonPath("$.content[0].codigo").value("FLT-001"))
+                .andExpect(jsonPath("$.content[0].estoqueBaixo").value(true));
     }
 
     @Test
@@ -184,5 +189,15 @@ class PecaInsumoControllerTest {
     @Test
     void idInvalidoRetorna400() throws Exception {
         mockMvc.perform(get("/api/pecas-insumos/abc")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cadastrarComViolacaoDeIntegridadeNoBancoRetorna409() throws Exception {
+        when(pecaInsumoService.cadastrar(any(PecaInsumoRequest.class)))
+                .thenThrow(new DataIntegrityViolationException("unique constraint"));
+
+        mockMvc.perform(post("/api/pecas-insumos").contentType(MediaType.APPLICATION_JSON).content(JSON_VALIDO))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Registro duplicado ou inválido"));
     }
 }

@@ -5,7 +5,13 @@ import com.carsystem.dto.PecaInsumoResponse;
 import com.carsystem.model.PecaInsumo;
 import com.carsystem.model.TipoItem;
 import com.carsystem.service.PecaInsumoService;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/pecas-insumos")
@@ -31,10 +36,14 @@ public class PecaInsumoController {
     }
 
     @GetMapping
-    public List<PecaInsumoResponse> listar(@RequestParam(defaultValue = "true") boolean ativo,
-                                           @RequestParam(required = false) TipoItem tipo,
-                                           @RequestParam(defaultValue = "false") boolean estoqueBaixo) {
-        return pecaInsumoService.listar(ativo, tipo, estoqueBaixo).stream().map(PecaInsumoResponse::from).toList();
+    public PagedModel<PecaInsumoResponse> listar(@RequestParam(defaultValue = "true") boolean ativo,
+                                                 @RequestParam(required = false) TipoItem tipo,
+                                                 @RequestParam(defaultValue = "false") boolean estoqueBaixo,
+                                                 @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
+                                                 @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        PageRequest paginacao = PageRequest.of(page, size, Sort.by("nome", "id"));
+        return new PagedModel<>(pecaInsumoService.listar(ativo, tipo, estoqueBaixo, paginacao)
+                .map(PecaInsumoResponse::from));
     }
 
     @GetMapping("/{id}")
@@ -43,6 +52,7 @@ public class PecaInsumoController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "201", description = "Peça ou insumo cadastrado")
     public ResponseEntity<PecaInsumoResponse> cadastrar(@Valid @RequestBody PecaInsumoRequest request) {
         PecaInsumo item = pecaInsumoService.cadastrar(request);
         return ResponseEntity.created(URI.create("/api/pecas-insumos/" + item.getId()))
@@ -55,6 +65,7 @@ public class PecaInsumoController {
     }
 
     @DeleteMapping("/{id}")
+    @ApiResponse(responseCode = "204", description = "Peça ou insumo desativado")
     public ResponseEntity<Void> desativar(@PathVariable Long id) {
         pecaInsumoService.desativar(id);
         return ResponseEntity.noContent().build();

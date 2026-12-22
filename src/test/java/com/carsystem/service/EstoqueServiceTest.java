@@ -13,6 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -107,16 +109,16 @@ class EstoqueServiceTest {
     void listarMovimentacoesDoItem() {
         when(pecaInsumoRepository.findById(1L)).thenReturn(Optional.of(item(0, true)));
         MovimentacaoEstoque mov = new MovimentacaoEstoque(1L, TipoMovimentacao.ENTRADA, 2, null);
-        when(movimentacaoRepository.findByPecaInsumoIdOrderByCriadoEmDescIdDesc(1L)).thenReturn(List.of(mov));
+        when(movimentacaoRepository.findByPecaInsumoId(1L, Pageable.unpaged())).thenReturn(new PageImpl<>(List.of(mov)));
 
-        assertThat(estoqueService.listarMovimentacoes(1L)).containsExactly(mov);
+        assertThat(estoqueService.listarMovimentacoes(1L, Pageable.unpaged())).containsExactly(mov);
     }
 
     @Test
     void listarMovimentacoesDeItemInexistenteLancaNaoEncontrado() {
         when(pecaInsumoRepository.findById(9L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> estoqueService.listarMovimentacoes(9L))
+        assertThatThrownBy(() -> estoqueService.listarMovimentacoes(9L, Pageable.unpaged()))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 

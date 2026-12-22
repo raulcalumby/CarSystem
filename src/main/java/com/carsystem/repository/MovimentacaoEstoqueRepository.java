@@ -1,11 +1,11 @@
 package com.carsystem.repository;
 
 import com.carsystem.model.MovimentacaoEstoque;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.List;
 
 public interface MovimentacaoEstoqueRepository extends JpaRepository<MovimentacaoEstoque, Long> {
 
-    List<MovimentacaoEstoque> findByPecaInsumoIdOrderByCriadoEmDescIdDesc(Long pecaInsumoId);
+    Page<MovimentacaoEstoque> findByPecaInsumoId(Long pecaInsumoId, Pageable paginacao);
 }
